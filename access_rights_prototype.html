@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Access Rights Management System – Prototype</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy:    #1B3A5C;
+    --teal:    #065A82;
+    --sky:     #1C7293;
+    --accent:  #02C39A;
+    --warn:    #E05C2C;
+    --danger:  #DC2626;
+    --amber:   #D97706;
+    --success: #059669;
+    --white:   #FFFFFF;
+    --light:   #F0F7FC;
+    --muted:   #64748B;
+    --border:  #D0E8F5;
+    --card:    #FFFFFF;
+    --sidebar: #0D1B2A;
+    --text:    #1E293B;
+  }
+
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--light); color: var(--text); min-height: 100vh; }
+
+  /* ── SCREEN MANAGEMENT ── */
+  .screen { display: none; }
+  .screen.active { display: flex; }
+
+  /* ══════════════════════════════════
+     LANDING / ROLE PICKER
+  ══════════════════════════════════ */
+  #screen-landing {
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0D1B2A 0%, #1B3A5C 50%, #065A82 100%);
+    padding: 40px 20px;
+  }
+
+  .landing-logo {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .landing-logo .dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+  .landing-logo span {
+    font-size: 13px; font-weight: 600; letter-spacing: 0.12em;
+    color: #A0BDD0; text-transform: uppercase;
+  }
+  .landing-title {
+    font-size: clamp(26px, 5vw, 40px); font-weight: 800;
+    color: #fff; text-align: center; line-height: 1.15;
+    margin-bottom: 8px;
+  }
+  .landing-title span { color: var(--accent); }
+  .landing-sub {
+    font-size: 14px; color: #A0BDD0; text-align: center;
+    margin-bottom: 48px; letter-spacing: 0.04em;
+  }
+  .role-cards {
+    display: flex; gap: 24px; flex-wrap: wrap; justify-content: center;
+  }
+  .role-card {
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 16px; padding: 36px 28px;
+    width: 220px; cursor: pointer; text-align: center;
+    transition: all 0.25s ease;
+    backdrop-filter: blur(8px);
+  }
+  .role-card:hover {
+    background: rgba(255,255,255,0.12);
+    border-color: var(--accent);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 32px rgba(2,195,154,0.2);
+  }
+  .role-card .icon {
+    font-size: 40px; margin-bottom: 16px;
+    display: block;
+  }
+  .role-card h3 { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+  .role-card p { font-size: 12px; color: #8BAABB; line-height: 1.5; }
+  .role-card .badge {
+    display: inline-block; margin-top: 14px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 3px 10px; border-radius: 20px;
+    text-transform: uppercase;
+  }
+  .badge-green  { background: rgba(2,195,154,0.15); color: var(--accent); }
+  .badge-blue   { background: rgba(28,114,147,0.25); color: #7BC8E0; }
+  .badge-purple { background: rgba(139,92,246,0.2);  color: #C4B5FD; }
+
+  .proto-note {
+    margin-top: 40px; font-size: 11px; color: #536577;
+    text-align: center;
+  }
+
+  /* ══════════════════════════════════
+     APP SHELL (sidebar + main)
+  ══════════════════════════════════ */
+  #screen-app {
+    min-height: 100vh; flex-direction: row;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 240px; min-height: 100vh;
+    background: var(--sidebar);
+    display: flex; flex-direction: column;
+    flex-shrink: 0;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .sidebar-header {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .sidebar-brand {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+    color: var(--accent); text-transform: uppercase; margin-bottom: 4px;
+  }
+  .sidebar-title {
+    font-size: 13px; font-weight: 600; color: #E2EEF5; line-height: 1.4;
+  }
+  .sidebar-role-chip {
+    display: inline-block; margin-top: 10px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 3px 10px; border-radius: 20px;
+    text-transform: uppercase;
+  }
+
+  .sidebar-nav { flex: 1; padding: 16px 0; }
+  .nav-section {
+    padding: 6px 16px 4px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    color: #415568; text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; margin: 2px 8px;
+    border-radius: 8px; cursor: pointer;
+    font-size: 13px; font-weight: 500; color: #8BAABB;
+    transition: all 0.15s;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.06); color: #E2EEF5; }
+  .nav-item.active { background: rgba(2,195,154,0.12); color: var(--accent); }
+  .nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+  .nav-badge {
+    margin-left: auto; background: var(--warn);
+    color: #fff; font-size: 10px; font-weight: 700;
+    padding: 1px 7px; border-radius: 20px;
+  }
+
+  .sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+  .switch-role-btn {
+    width: 100%; padding: 9px; border-radius: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #8BAABB; font-size: 12px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .switch-role-btn:hover { background: rgba(255,255,255,0.09); color: #E2EEF5; }
+
+  /* Main content area */
+  .main-content {
+    flex: 1; padding: 32px 36px;
+    overflow-y: auto; max-height: 100vh;
+  }
+
+  /* ── Page header ── */
+  .page-header {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; margin-bottom: 28px;
+  }
+  .page-title { font-size: 22px; font-weight: 800; color: var(--navy); }
+  .page-sub   { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  /* ── Stat cards row ── */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px;
+    box-shadow: 0 2px 8px rgba(6,90,130,0.06);
+  }
+  .stat-label { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+  .stat-value { font-size: 30px; font-weight: 800; color: var(--navy); line-height: 1.1; margin: 4px 0 2px; }
+  .stat-note  { font-size: 11px; color: var(--muted); }
+
+  /* ── Card / Panel ── */
+  .panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px;
+    box-shadow: 0 2px 12px rgba(6,90,130,0.06);
+    margin-bottom: 24px;
+  }
+  .panel-title {
+    font-size: 15px; font-weight: 700; color: var(--navy);
+    margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── Form elements ── */
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--navy); margin-bottom: 6px; }
+  label span.required { color: var(--warn); margin-left: 2px; }
+  input[type=text], select, textarea {
+    width: 100%; padding: 10px 14px;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-family: inherit; color: var(--text);
+    background: #fff; transition: border-color 0.15s;
+    outline: none;
+  }
+  input[type=text]:focus, select:focus, textarea:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(6,90,130,0.1);
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 10px 20px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; font-family: inherit;
+    cursor: pointer; border: none; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-primary   { background: var(--teal); color: #fff; }
+  .btn-primary:hover   { background: var(--navy); }
+  .btn-success   { background: var(--success); color: #fff; }
+  .btn-success:hover   { background: #047857; }
+  .btn-danger    { background: var(--danger); color: #fff; }
+  .btn-danger:hover    { background: #b91c1c; }
+  .btn-outline   { background: transparent; border: 1.5px solid var(--border); color: var(--muted); }
+  .btn-outline:hover   { border-color: var(--teal); color: var(--teal); }
+  .btn-sm        { padding: 6px 13px; font-size: 12px; }
+  .btn-icon      { padding: 8px; border-radius: 8px; }
+
+  /* ── Status badges ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+    padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+  }
+  .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+  .badge-pending  { background: #FEF3C7; color: var(--amber); }
+  .badge-pending::before  { background: var(--amber); }
+  .badge-approved { background: #D1FAE5; color: var(--success); }
+  .badge-approved::before { background: var(--success); }
+  .badge-rejected { background: #FEE2E2; color: var(--danger); }
+  .badge-rejected::before { background: var(--danger); }
+  .badge-revoked  { background: #F1F5F9; color: #94A3B8; }
+  .badge-revoked::before  { background: #94A3B8; }
+
+  /* ── Table ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    text-align: left; font-size: 11px; font-weight: 700;
+    color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 10px 14px; border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid #EFF6FF; transition: background 0.1s; }
+  tbody tr:hover { background: #F8FBFF; }
+  tbody td { padding: 13px 14px; color: var(--text); vertical-align: middle; }
+  .cell-muted { color: var(--muted); font-size: 12px; }
+
+  /* ── Request cards (manager view) ── */
+  .request-card {
+    border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 14px;
+    transition: border-color 0.15s;
+    background: #fff;
+  }
+  .request-card:hover { border-color: var(--sky); }
+  .request-card-header {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; margin-bottom: 10px;
+  }
+  .request-card-title { font-size: 14px; font-weight: 700; color: var(--navy); }
+  .request-card-meta  { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .request-card-body  { font-size: 13px; color: var(--text); background: #F8FBFF; border-radius: 8px; padding: 10px 14px; margin: 10px 0; border-left: 3px solid var(--border); }
+  .request-card-actions { display: flex; gap: 10px; margin-top: 14px; }
+
+  /* ── Timeline ── */
+  .timeline { padding: 4px 0; }
+  .tl-item { display: flex; gap: 14px; padding-bottom: 20px; position: relative; }
+  .tl-item:not(:last-child)::before {
+    content: ''; position: absolute; left: 14px; top: 28px;
+    width: 2px; bottom: 0; background: var(--border);
+  }
+  .tl-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0; z-index: 1;
+  }
+  .tl-dot-done   { background: #D1FAE5; }
+  .tl-dot-active { background: #FEF3C7; }
+  .tl-dot-future { background: #F1F5F9; }
+  .tl-content    { padding-top: 2px; }
+  .tl-label      { font-size: 13px; font-weight: 600; color: var(--navy); }
+  .tl-date       { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Filter bar ── */
+  .filter-bar {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 18px; align-items: center;
+  }
+  .filter-bar input, .filter-bar select {
+    width: auto; padding: 8px 12px; font-size: 12px;
+  }
+  .filter-bar input { min-width: 220px; }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center; padding: 48px 20px; color: var(--muted);
+  }
+  .empty-state .es-icon { font-size: 42px; margin-bottom: 12px; }
+  .empty-state h4 { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+  .empty-state p  { font-size: 13px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(13,27,42,0.6); z-index: 100;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px;
+    padding: 28px 32px; width: 480px; max-width: 95vw;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+    animation: slideUp 0.2s ease;
+  }
+  @keyframes slideUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: none; } }
+  .modal-title { font-size: 17px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+  .modal-sub   { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--navy); color: #fff;
+    padding: 12px 20px; border-radius: 10px;
+    font-size: 13px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    display: none; z-index: 200; animation: slideUp 0.2s ease;
+    display: flex; align-items: center; gap: 10px;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  #toast.show { opacity: 1; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 2px solid var(--border); }
+  .tab-btn {
+    padding: 10px 18px; font-size: 13px; font-weight: 600;
+    color: var(--muted); cursor: pointer; border: none;
+    background: none; border-bottom: 2px solid transparent;
+    margin-bottom: -2px; font-family: inherit; transition: all 0.15s;
+  }
+  .tab-btn:hover { color: var(--teal); }
+  .tab-btn.active { color: var(--teal); border-bottom-color: var(--teal); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* ── Divider ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* ── Comment box (read-only) ── */
+  .comment-box {
+    background: #FFF7ED; border: 1px solid #FED7AA;
+    border-radius: 8px; padding: 10px 14px;
+    font-size: 12px; color: #92400E; margin-top: 8px;
+  }
+  .comment-box strong { display: block; margin-bottom: 3px; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN: LANDING / ROLE PICKER
+══════════════════════════════════════════════ -->
+<div id="screen-landing" class="screen active">
+  <div class="landing-logo">
+    <div class="dot"></div>
+    <span>Company A · Access Rights Management System</span>
+  </div>
+  <h1 class="landing-title">Welcome to <span>ARMS</span></h1>
+  <p class="landing-sub">Access Rights Management System &nbsp;·&nbsp; Prototype v1.0</p>
+
+  <div class="role-cards">
+    <div class="role-card" onclick="enterApp('employee')">
+      <span class="icon">👤</span>
+      <h3>Employee</h3>
+      <p>Request access to applications and track your request status</p>
+      <span class="badge badge-green">EXT-01</span>
+    </div>
+    <div class="role-card" onclick="enterApp('manager')">
+      <span class="icon">🗂️</span>
+      <h3>Line Manager</h3>
+      <p>Review, approve or reject access requests from your team</p>
+      <span class="badge badge-blue">EXT-02</span>
+    </div>
+    <div class="role-card" onclick="enterApp('admin')">
+      <span class="icon">🛡️</span>
+      <h3>IT Admin</h3>
+      <p>Full audit log, system oversight and access revocation</p>
+      <span class="badge badge-purple">EXT-04</span>
+    </div>
+  </div>
+  <p class="proto-note">🔬 Prototype — select a role to enter the system</p>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN: APP SHELL
+══════════════════════════════════════════════ -->
+<div id="screen-app" class="screen">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">ARMS</div>
+      <div class="sidebar-title">Access Rights<br>Management System</div>
+      <span id="role-chip" class="sidebar-role-chip"></span>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebar-nav"></nav>
+
+    <div class="sidebar-footer">
+      <button class="switch-role-btn" onclick="switchRole()">⇄ Switch Role</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content" id="main-content"></main>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODAL: APPROVE / REJECT
+══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="decision-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Approve Request</div>
+    <div class="modal-sub" id="modal-sub">Request for <strong id="modal-req-label"></strong></div>
+    <div class="form-group">
+      <label>Comment <span class="required">*</span></label>
+      <textarea id="modal-comment" rows="3" placeholder="Provide a brief reason for your decision…"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" id="modal-confirm-btn" onclick="confirmDecision()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">✓ <span id="toast-msg"></span></div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+const APPS = [
+  'Microsoft Teams', 'Salesforce CRM', 'SAP ERP', 'GitHub Enterprise',
+  'Jira / Confluence', 'Power BI', 'ServiceNow', 'Workday HR', 'SharePoint', 'Tableau'
+];
+
+const EMPLOYEES = [
+  { name: 'Anna Sydorenko',  dept: 'Finance',    id: 'EMP-001' },
+  { name: 'Lukas Bauer',     dept: 'Operations', id: 'EMP-002' },
+  { name: 'Sophie Müller',   dept: 'Marketing',  id: 'EMP-003' },
+  { name: 'Tom Eriksen',     dept: 'IT',         id: 'EMP-004' },
+];
+
+let state = {
+  role: null,
+  currentView: null,
+  pendingDecision: null,  // { requestId, action }
+  requests: [
+    {
+      id: 'REQ-001',
+      employee: EMPLOYEES[1],
+      app: 'Salesforce CRM',
+      justification: 'Need access to track leads and manage the Q2 pipeline for the Operations team.',
+      duration: 'Permanent',
+      status: 'pending',
+      submittedAt: '2026-05-06 09:14',
+      managerComment: null,
+      actionAt: null,
+    },
+    {
+      id: 'REQ-002',
+      employee: EMPLOYEES[2],
+      app: 'Power BI',
+      justification: 'Require read-only access to marketing dashboards to prepare monthly performance reports.',
+      duration: 'Permanent',
+      status: 'pending',
+      submittedAt: '2026-05-07 11:30',
+      managerComment: null,
+      actionAt: null,
+    },
+    {
+      id: 'REQ-003',
+      employee: EMPLOYEES[0],
+      app: 'SAP ERP',
+      justification: 'Finance module access required to complete the month-end close process.',
+      duration: 'Permanent',
+      status: 'approved',
+      submittedAt: '2026-05-02 08:55',
+      managerComment: 'Approved – legitimate business need confirmed with Finance Director.',
+      actionAt: '2026-05-02 14:22',
+    },
+    {
+      id: 'REQ-004',
+      employee: EMPLOYEES[0],
+      app: 'GitHub Enterprise',
+      justification: 'Access needed to review code changes for the financial reporting integration project.',
+      duration: 'Temporary (3 months)',
+      status: 'rejected',
+      submittedAt: '2026-05-01 10:00',
+      managerComment: 'Rejected – this role does not require code repository access. Please discuss with your team lead.',
+      actionAt: '2026-05-01 16:45',
+    },
+    {
+      id: 'REQ-005',
+      employee: EMPLOYEES[3],
+      app: 'ServiceNow',
+      justification: 'IT admin access needed to manage incident tickets and onboarding workflows.',
+      duration: 'Permanent',
+      status: 'approved',
+      submittedAt: '2026-04-28 09:00',
+      managerComment: 'Approved – core IT role requirement.',
+      actionAt: '2026-04-28 11:15',
+    },
+  ]
+};
+
+let reqCounter = 6;
+
+function nextId() { return 'REQ-00' + reqCounter++; }
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function enterApp(role) {
+  state.role = role;
+  document.getElementById('screen-landing').classList.remove('active');
+  document.getElementById('screen-app').classList.add('active');
+
+  // Role chip
+  const chip = document.getElementById('role-chip');
+  const labels = { employee: ['Employee', '#02C39A22', '#02C39A'], manager: ['Line Manager', '#2980b922', '#7BC8E0'], admin: ['IT Admin', '#8b5cf622', '#C4B5FD'] };
+  const [lbl, bg, col] = labels[role];
+  chip.textContent = lbl;
+  chip.style.background = bg;
+  chip.style.color = col;
+
+  renderSidebar();
+  const views = { employee: 'emp-new', manager: 'mgr-pending', admin: 'adm-log' };
+  navigateTo(views[role]);
+}
+
+function switchRole() {
+  state.role = null;
+  document.getElementById('screen-app').classList.remove('active');
+  document.getElementById('screen-landing').classList.add('active');
+}
+
+function renderSidebar() {
+  const navs = {
+    employee: [
+      { id: 'emp-new',     icon: '➕', label: 'New Request' },
+      { id: 'emp-my',      icon: '📋', label: 'My Requests' },
+    ],
+    manager: [
+      { id: 'mgr-pending', icon: '⏳', label: 'Pending Approvals', badge: true },
+      { id: 'mgr-history', icon: '📜', label: 'Decision History' },
+    ],
+    admin: [
+      { id: 'adm-log',     icon: '🔍', label: 'Audit Log' },
+      { id: 'adm-access',  icon: '🔑', label: 'Active Access Rights' },
+    ],
+  };
+
+  const items = navs[state.role];
+  const nav = document.getElementById('sidebar-nav');
+  nav.innerHTML = '<div class="nav-section">Navigation</div>' + items.map(it => {
+    const pendingCount = state.requests.filter(r => r.status === 'pending').length;
+    const badge = (it.badge && pendingCount > 0) ? `<span class="nav-badge">${pendingCount}</span>` : '';
+    return `<div class="nav-item" id="nav-${it.id}" onclick="navigateTo('${it.id}')">
+      <span class="nav-icon">${it.icon}</span> ${it.label} ${badge}
+    </div>`;
+  }).join('');
+}
+
+function navigateTo(viewId) {
+  state.currentView = viewId;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + viewId);
+  if (navEl) navEl.classList.add('active');
+  renderView(viewId);
+}
+
+// ══════════════════════════════════════════
+// VIEWS
+// ══════════════════════════════════════════
+function renderView(viewId) {
+  const main = document.getElementById('main-content');
+  const renders = {
+    'emp-new':      renderEmpNew,
+    'emp-my':       renderEmpMy,
+    'mgr-pending':  renderMgrPending,
+    'mgr-history':  renderMgrHistory,
+    'adm-log':      renderAdmLog,
+    'adm-access':   renderAdmAccess,
+  };
+  main.innerHTML = renders[viewId] ? renders[viewId]() : '<p>View not found.</p>';
+  attachViewHandlers(viewId);
+  renderSidebar();
+  // re-mark active
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + viewId);
+  if (navEl) navEl.classList.add('active');
+}
+
+// ── EMPLOYEE: New Request ──────────────────────────────
+function renderEmpNew() {
+  return `
+  <div class="page-header">
+    <div>
+      <div class="page-title">New Access Request</div>
+      <div class="page-sub">Submit a request for application access. It will be routed to your line manager automatically.</div>
+    </div>
+  </div>
+
+  <div class="panel" style="max-width:620px;">
+    <div class="panel-title">📝 Request Details</div>
+    <div class="form-group">
+      <label>Application <span class="required">*</span></label>
+      <select id="f-app">
+        <option value="">— Select an application —</option>
+        ${APPS.map(a => `<option>${a}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Access Duration <span class="required">*</span></label>
+      <select id="f-dur">
+        <option>Permanent</option>
+        <option>Temporary (1 month)</option>
+        <option>Temporary (3 months)</option>
+        <option>Temporary (6 months)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Business Justification <span class="required">*</span></label>
+      <textarea id="f-just" placeholder="Explain why you need this access and how it relates to your role…"></textarea>
+      <div class="form-hint">Be specific — your manager needs enough context to approve quickly.</div>
+    </div>
+    <hr class="divider">
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-primary" onclick="submitRequest()">Submit Request →</button>
+      <button class="btn btn-outline" onclick="document.getElementById('f-app').value='';document.getElementById('f-just').value='';">Clear</button>
+    </div>
+  </div>
+
+  <div class="panel" style="max-width:620px; background:#F0F7FC;">
+    <div class="panel-title" style="font-size:13px;color:var(--muted);">ℹ️ How it works</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.7;">
+      1. You submit this form — your line manager receives a notification.<br>
+      2. Your manager reviews and approves or rejects with a comment.<br>
+      3. If approved, IT is notified and access is provisioned.<br>
+      4. You receive a notification with the outcome.
+    </div>
+  </div>`;
+}
+
+function submitRequest() {
+  const app  = document.getElementById('f-app').value;
+  const dur  = document.getElementById('f-dur').value;
+  const just = document.getElementById('f-just').value.trim();
+  if (!app)  return showToast('⚠️ Please select an application.', true);
+  if (!just) return showToast('⚠️ Please provide a justification.', true);
+
+  const now = new Date();
+  const ts = now.toISOString().slice(0,16).replace('T',' ');
+  state.requests.unshift({
+    id: nextId(),
+    employee: EMPLOYEES[0],
+    app, justification: just, duration: dur,
+    status: 'pending',
+    submittedAt: ts,
+    managerComment: null,
+    actionAt: null,
+  });
+  showToast('✅ Request submitted! Your manager will be notified.');
+  navigateTo('emp-my');
+}
+
+// ── EMPLOYEE: My Requests ─────────────────────────────
+function renderEmpMy() {
+  const myReqs = state.requests.filter(r => r.employee.id === EMPLOYEES[0].id);
+  const total   = myReqs.length;
+  const pending  = myReqs.filter(r => r.status === 'pending').length;
+  const approved = myReqs.filter(r => r.status === 'approved').length;
+  const rejected = myReqs.filter(r => r.status === 'rejected').length;
+
+  return `
+  <div class="page-header">
+    <div>
+      <div class="page-title">My Requests</div>
+      <div class="page-sub">Track the status of your access requests.</div>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="navigateTo('emp-new')">+ New Request</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Submitted</div>
+      <div class="stat-value">${total}</div>
+      <div class="stat-note">All time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending</div>
+      <div class="stat-value" style="color:var(--amber);">${pending}</div>
+      <div class="stat-note">Awaiting manager</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Approved</div>
+      <div class="stat-value" style="color:var(--success);">${approved}</div>
+      <div class="stat-note">Access granted</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Rejected</div>
+      <div class="stat-value" style="color:var(--danger);">${rejected}</div>
+      <div class="stat-note">See comments</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">📋 Request History</div>
+    ${myReqs.length === 0 ? `<div class="empty-state"><div class="es-icon">📭</div><h4>No requests yet</h4><p>Submit your first access request to get started.</p></div>` :
+    myReqs.map(r => `
+    <div class="request-card">
+      <div class="request-card-header">
+        <div>
+          <div class="request-card-title">🖥️ ${r.app}</div>
+          <div class="request-card-meta">${r.id} &nbsp;·&nbsp; ${r.duration} &nbsp;·&nbsp; Submitted ${r.submittedAt}</div>
+        </div>
+        <span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>
+      </div>
+      <div class="request-card-body">"${r.justification}"</div>
+      ${renderTimeline(r)}
+      ${r.managerComment ? `<div class="comment-box"><strong>Manager's comment:</strong>${r.managerComment}</div>` : ''}
+      ${r.status === 'rejected' ? `<div style="margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="reapply('${r.id}')">↩ Re-apply</button></div>` : ''}
+    </div>`).join('')}
+  </div>`;
+}
+
+function renderTimeline(r) {
+  const steps = [
+    { label: 'Request submitted', date: r.submittedAt, done: true },
+    { label: 'Manager review', date: r.actionAt || 'Pending', done: r.status !== 'pending' },
+    { label: r.status === 'rejected' ? 'Request rejected' : 'Access provisioned',
+      date: r.status === 'approved' ? r.actionAt : (r.status === 'rejected' ? r.actionAt : 'Pending IT action'),
+      done: r.status === 'approved', skip: r.status === 'rejected' },
+  ];
+  return `<div class="timeline" style="margin-top:12px;">${steps.map((s,i) => `
+  <div class="tl-item">
+    <div class="tl-dot tl-dot-${s.skip ? 'future' : s.done ? 'done' : (i === steps.findIndex(x=>!x.done) ? 'active' : 'future')}">
+      ${s.skip ? '✕' : s.done ? '✓' : '…'}
+    </div>
+    <div class="tl-content">
+      <div class="tl-label" style="${s.skip?'color:var(--danger)':s.done?'':'color:var(--muted)'}">${s.label}</div>
+      <div class="tl-date">${s.date}</div>
+    </div>
+  </div>`).join('')}</div>`;
+}
+
+function reapply(reqId) {
+  const orig = state.requests.find(r => r.id === reqId);
+  document.getElementById('main-content').innerHTML = renderEmpNew();
+  setTimeout(() => {
+    document.getElementById('f-app').value = orig.app;
+    document.getElementById('f-just').value = orig.justification;
+  }, 50);
+  state.currentView = 'emp-new';
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('nav-emp-new').classList.add('active');
+}
+
+// ── MANAGER: Pending ──────────────────────────────────
+function renderMgrPending() {
+  const pending = state.requests.filter(r => r.status === 'pending');
+  return `
+  <div class="page-header">
+    <div>
+      <div class="page-title">Pending Approvals</div>
+      <div class="page-sub">Review and action access requests from your team. All decisions are logged.</div>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Awaiting Action</div>
+      <div class="stat-value" style="color:var(--amber);">${pending.length}</div>
+      <div class="stat-note">Requires your decision</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Approved (Total)</div>
+      <div class="stat-value" style="color:var(--success);">${state.requests.filter(r=>r.status==='approved').length}</div>
+      <div class="stat-note">All time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Rejected (Total)</div>
+      <div class="stat-value" style="color:var(--danger);">${state.requests.filter(r=>r.status==='rejected').length}</div>
+      <div class="stat-note">All time</div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">⏳ Requests Awaiting Decision</div>
+    ${pending.length === 0
+      ? `<div class="empty-state"><div class="es-icon">🎉</div><h4>All clear!</h4><p>No pending requests — you're up to date.</p></div>`
+      : pending.map(r => `
+    <div class="request-card">
+      <div class="request-card-header">
+        <div>
+          <div class="request-card-title">🖥️ ${r.app} &nbsp;<span style="font-weight:400;font-size:12px;color:var(--muted);">${r.duration}</span></div>
+          <div class="request-card-meta">From: <strong>${r.employee.name}</strong> &nbsp;·&nbsp; ${r.employee.dept} &nbsp;·&nbsp; ${r.employee.id} &nbsp;·&nbsp; Submitted ${r.submittedAt}</div>
+        </div>
+        <span class="badge badge-pending">Pending</span>
+      </div>
+      <div class="request-card-body"><strong>Justification:</strong><br>"${r.justification}"</div>
+      <div class="request-card-actions">
+        <button class="btn btn-success btn-sm" onclick="openDecision('${r.id}','approve')">✓ Approve</button>
+        <button class="btn btn-danger btn-sm" onclick="openDecision('${r.id}','reject')">✕ Reject</button>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+// ── MANAGER: History ──────────────────────────────────
+function renderMgrHistory() {
+  const done = state.requests.filter(r => r.status !== 'pending');
+  return `
+  <div class="page-header">
+    <div>
+      <div class="page-title">Decision History</div>
+      <div class="page-sub">All previously actioned access requests.</div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">📜 Completed Decisions</div>
+    ${done.length === 0
+      ? `<div class="empty-state"><div class="es-icon">📭</div><h4>No decisions yet</h4><p>Approved and rejected requests will appear here.</p></div>`
+      : `<div class="table-wrap"><table>
+      <thead><tr>
+        <th>ID</th><th>Employee</th><th>Application</th><th>Duration</th><th>Status</th><th>Actioned</th><th>Comment</th>
+      </tr></thead>
+      <tbody>${done.map(r => `<tr>
+        <td class="cell-muted">${r.id}</td>
+        <td><strong>${r.employee.name}</strong><br><span class="cell-muted">${r.employee.dept}</span></td>
+        <td>${r.app}</td>
+        <td class="cell-muted">${r.duration}</td>
+        <td><span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span></td>
+        <td class="cell-muted">${r.actionAt || '—'}</td>
+        <td style="max-width:200px;font-size:12px;color:var(--muted);">${r.managerComment || '—'}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>`}
+  </div>`;
+}
+
+// ── ADMIN: Audit Log ──────────────────────────────────
+function renderAdmLog() {
+  return `
+  <div class="page-header">
+    <div>
+      <div class="page-title">Audit Log</div>
+      <div class="page-sub">Full history of all access requests, decisions and provisioning actions.</div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Requests</div>
+      <div class="stat-value">${state.requests.length}</div>
+      <div class="stat-note">All time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pending</div>
+      <div class="stat-value" style="color:var(--amber);">${state.requests.filter(r=>r.status==='pending').length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Approved</div>
+      <div class="stat-value" style="color:var(--success);">${state.requests.filter(r=>r.status==='approved').length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Rejected</div>
+      <div class="stat-value" style="color:var(--danger);">${state.requests.filter(r=>r.status==='rejected').length}</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="filter-bar">
+      <input type="text" id="adm-search" placeholder="🔍 Search by employee, app or ID…" oninput="renderView('adm-log')">
+      <select id="adm-status" onchange="renderView('adm-log')">
+        <option value="">All Statuses</option>
+        <option>pending</option><option>approved</option><option>rejected</option><option>revoked</option>
+      </select>
+    </div>
+    ${renderAdmTable()}
+  </div>`;
+}
+
+function renderAdmTable() {
+  const q = (document.getElementById('adm-search')?.value || '').toLowerCase();
+  const s = document.getElementById('adm-status')?.value || '';
+  const filtered = state.requests.filter(r => {
+    const matchQ = !q || r.employee.name.toLowerCase().includes(q) || r.app.toLowerCase().includes(q) || r.id.toLowerCase().includes(q);
+    const matchS = !s || r.status === s;
+    return matchQ && matchS;
+  });
+  if (filtered.length === 0) return `<div class="empty-state"><div class="es-icon">🔍</div><h4>No results</h4><p>Try adjusting your search filters.</p></div>`;
+  return `<div class="table-wrap"><table>
+    <thead><tr>
+      <th>ID</th><th>Employee</th><th>Dept</th><th>Application</th><th>Duration</th><th>Status</th><th>Submitted</th><th>Actioned</th><th>Action</th>
+    </tr></thead>
+    <tbody>${filtered.map(r => `<tr>
+      <td class="cell-muted">${r.id}</td>
+      <td><strong>${r.employee.name}</strong></td>
+      <td class="cell-muted">${r.employee.dept}</td>
+      <td>${r.app}</td>
+      <td class="cell-muted">${r.duration}</td>
+      <td><span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span></td>
+      <td class="cell-muted">${r.submittedAt}</td>
+      <td class="cell-muted">${r.actionAt || '—'}</td>
+      <td>${r.status === 'approved'
+        ? `<button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);" onclick="revokeAccess('${r.id}')">Revoke</button>`
+        : '—'}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+// ── ADMIN: Active Access Rights ───────────────────────
+function renderAdmAccess() {
+  const active = state.requests.filter(r => r.status === 'approved');
+  return `
+  <div class="page-header">
+    <div>
+      <div class="page-title">Active Access Rights</div>
+      <div class="page-sub">All currently active access grants. Use Revoke to immediately remove access.</div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">🔑 Active Grants (${active.length})</div>
+    ${active.length === 0
+      ? `<div class="empty-state"><div class="es-icon">🔒</div><h4>No active access rights</h4></div>`
+      : `<div class="table-wrap"><table>
+      <thead><tr>
+        <th>Employee</th><th>Dept</th><th>Application</th><th>Duration</th><th>Granted On</th><th>Action</th>
+      </tr></thead>
+      <tbody>${active.map(r => `<tr>
+        <td><strong>${r.employee.name}</strong></td>
+        <td class="cell-muted">${r.employee.dept}</td>
+        <td>${r.app}</td>
+        <td class="cell-muted">${r.duration}</td>
+        <td class="cell-muted">${r.actionAt}</td>
+        <td><button class="btn btn-sm" style="background:var(--danger);color:#fff;" onclick="revokeAccess('${r.id}')">⊘ Revoke</button></td>
+      </tr>`).join('')}</tbody>
+    </table></div>`}
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+// ACTIONS
+// ══════════════════════════════════════════
+function openDecision(reqId, action) {
+  const r = state.requests.find(x => x.id === reqId);
+  state.pendingDecision = { reqId, action };
+  document.getElementById('modal-title').textContent = action === 'approve' ? '✓ Approve Request' : '✕ Reject Request';
+  document.getElementById('modal-sub').innerHTML = `You are about to <strong>${action}</strong> access to <strong>${r.app}</strong> for <strong>${r.employee.name}</strong>.`;
+  const btn = document.getElementById('modal-confirm-btn');
+  btn.textContent = action === 'approve' ? 'Approve' : 'Reject';
+  btn.className = 'btn ' + (action === 'approve' ? 'btn-success' : 'btn-danger');
+  document.getElementById('modal-comment').value = '';
+  document.getElementById('decision-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('decision-modal').classList.remove('open');
+  state.pendingDecision = null;
+}
+
+function confirmDecision() {
+  const comment = document.getElementById('modal-comment').value.trim();
+  if (!comment) return showToast('⚠️ A comment is required.', true);
+  const { reqId, action } = state.pendingDecision;
+  const r = state.requests.find(x => x.id === reqId);
+  const now = new Date().toISOString().slice(0,16).replace('T',' ');
+  r.status = action === 'approve' ? 'approved' : 'rejected';
+  r.managerComment = comment;
+  r.actionAt = now;
+  closeModal();
+  showToast(action === 'approve' ? '✅ Request approved and IT notified.' : '✅ Request rejected. Employee notified.');
+  navigateTo('mgr-pending');
+}
+
+function revokeAccess(reqId) {
+  if (!confirm('Revoke this access right immediately?')) return;
+  const r = state.requests.find(x => x.id === reqId);
+  r.status = 'revoked';
+  showToast('⊘ Access revoked. Audit log updated.');
+  navigateTo(state.currentView);
+}
+
+function exportCSV() {
+  const headers = ['ID','Employee','Dept','Application','Duration','Status','Submitted','Actioned','Comment'];
+  const rows = state.requests.map(r => [
+    r.id, r.employee.name, r.employee.dept, r.app, r.duration,
+    r.status, r.submittedAt, r.actionAt||'', (r.managerComment||'').replace(/,/g,'')
+  ]);
+  const csv = [headers, ...rows].map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ARMS_Audit_Log.csv';
+  a.click();
+  showToast('⬇ Audit log exported as CSV.');
+}
+
+// ══════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════
+function attachViewHandlers(viewId) {
+  // Handlers are inline onclick — nothing extra needed
+}
+
+let toastTimer;
+function showToast(msg, isWarn = false) {
+  const t = document.getElementById('toast');
+  const m = document.getElementById('toast-msg');
+  m.textContent = msg;
+  t.style.background = isWarn ? '#92400E' : 'var(--navy)';
+  t.style.display = 'flex';
+  requestAnimationFrame(() => t.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.style.display = 'none', 300);
+  }, 3000);
+}
+</script>
+</body>
+</html>
